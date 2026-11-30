@@ -15,8 +15,22 @@ from .core import (
 )
 from .solver import algorithm_1_exact, compute_S_crit
 from .metrics import compute_msp, compute_energy, compute_auroc
+from .posthoc import (
+    active_set_score,
+    mean_vacuity,
+    solve_geometry,
+    target_lambda,
+    vacuity_score,
+)
+from .baselines import (
+    ash_transform,
+    knn_distance,
+    linear_logits,
+    react_clip,
+    relative_mahalanobis,
+)
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 __all__ = [
     "theta_exact",
     "h_exact",
@@ -28,4 +42,14 @@ __all__ = [
     "compute_msp",
     "compute_energy",
     "compute_auroc",
+    "solve_geometry",
+    "vacuity_score",
+    "active_set_score",
+    "mean_vacuity",
+    "target_lambda",
+    "knn_distance",
+    "react_clip",
+    "ash_transform",
+    "linear_logits",
+    "relative_mahalanobis",
 ]

@@ -106,14 +106,20 @@ def solve_alpha_for_theta(eta_i, theta_S, lam):
 
 
 def compute_g_p(S, eta_sorted, p, lam, K):
-    """Self-consistency function g_p(S)."""
+    """Self-consistency function g_p(S).
+
+    Continuous extension, no sentinel: ``solve_alpha_for_theta`` already
+    returns exactly ``1.0`` for an inactive class, so summing its output
+    keeps ``g_p`` continuous in ``S``.  An earlier version returned
+    ``1e9`` here, which made ``g_p`` positive at both ends of the bracket
+    and silently skipped every partially active face — the same defect as
+    in ``src.core.compute_g_p``.  Since this module is the *independent*
+    cross-check, it must not reproduce the bug under test.
+    """
     theta_S = theta_exact(S, lam, K)
     alpha_sum = 0.0
     for i in range(p):
-        alpha_i = solve_alpha_for_theta(eta_sorted[i], theta_S, lam)
-        if alpha_i <= 1.0 + 1e-9:
-            return 1e9
-        alpha_sum += alpha_i
+        alpha_sum += solve_alpha_for_theta(eta_sorted[i], theta_S, lam)
     alpha_sum += (K - p) * 1.0
     return S - alpha_sum
 
@@ -168,7 +174,9 @@ def algorithm_1_exact(eta, lam, K):
                     alpha[i] = solve_alpha_for_theta(eta_sorted[i], theta_S, lam)
                 candidates.append({
                     "S": S_root,
-                    "p": p,
+                    # Effective active-set size: classes clamped to
+                    # alpha == 1 on a degenerate face are not active.
+                    "p": int(np.sum(alpha[:p] > 1.0)),
                     "alpha": alpha,
                     "L": compute_L(alpha, eta_sorted, lam),
                 })

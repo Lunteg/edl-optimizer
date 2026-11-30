@@ -1,0 +1,137 @@
+{
+  "baselines": {
+    "CIFAR-100": {
+      "Energy": {
+        "auroc": 0.803847,
+        "fpr95": 0.772
+      },
+      "MSP": {
+        "auroc": 0.789894,
+        "fpr95": 0.784
+      }
+    },
+    "SVHN": {
+      "Energy": {
+        "auroc": 0.734274,
+        "fpr95": 0.99
+      },
+      "MSP": {
+        "auroc": 0.833796,
+        "fpr95": 0.74
+      }
+    }
+  },
+  "lams": {
+    "0.01": {
+      "CIFAR-100": {
+        "auroc_p_posthoc": 0.7776475,
+        "auroc_vacuity_posthoc": 0.818577,
+        "fpr95_p": 0.574,
+        "fpr95_vacuity": 0.717,
+        "mean_S_id": 96.9086978956601,
+        "mean_S_ood": 79.60617093878271,
+        "mean_p_id": 3.615,
+        "mean_p_ood": 5.183
+      },
+      "SVHN": {
+        "auroc_p_posthoc": 0.851898,
+        "auroc_vacuity_posthoc": 0.8738649999999999,
+        "fpr95_p": 0.427,
+        "fpr95_vacuity": 0.583,
+        "mean_S_id": 96.9086978956601,
+        "mean_S_ood": 76.14762670988314,
+        "mean_p_id": 3.615,
+        "mean_p_ood": 5.64
+      }
+    },
+    "0.03": {
+      "CIFAR-100": {
+        "auroc_p_posthoc": 0.7804415,
+        "auroc_vacuity_posthoc": 0.8161660000000001,
+        "fpr95_p": 0.475,
+        "fpr95_vacuity": 0.724,
+        "mean_S_id": 39.36920470786489,
+        "mean_S_ood": 34.599176036038635,
+        "mean_p_id": 3.049,
+        "mean_p_ood": 4.533
+      },
+      "SVHN": {
+        "auroc_p_posthoc": 0.837856,
+        "auroc_vacuity_posthoc": 0.8675419999999999,
+        "fpr95_p": 0.334,
+        "fpr95_vacuity": 0.619,
+        "mean_S_id": 39.36920470786489,
+        "mean_S_ood": 33.67787404093391,
+        "mean_p_id": 3.049,
+        "mean_p_ood": 4.886
+      }
+    },
+    "0.1": {
+      "CIFAR-100": {
+        "auroc_p_posthoc": 0.7879600000000001,
+        "auroc_vacuity_posthoc": 0.811571,
+        "fpr95_p": 0.702,
+        "fpr95_vacuity": 0.736,
+        "mean_S_id": 18.5092239035982,
+        "mean_S_ood": 17.262924949983223,
+        "mean_p_id": 2.421,
+        "mean_p_ood": 3.843
+      },
+      "SVHN": {
+        "auroc_p_posthoc": 0.8247720000000001,
+        "auroc_vacuity_posthoc": 0.860435,
+        "fpr95_p": 0.624,
+        "fpr95_vacuity": 0.662,
+        "mean_S_id": 18.5092239035982,
+        "mean_S_ood": 17.027872285433006,
+        "mean_p_id": 2.421,
+        "mean_p_ood": 4.047
+      }
+    },
+    "0.3": {
+      "CIFAR-100": {
+        "auroc_p_posthoc": 0.769465,
+        "auroc_vacuity_posthoc": 0.8076889999999999,
+        "fpr95_p": 0.62,
+        "fpr95_vacuity": 0.733,
+        "mean_S_id": 12.573389791950726,
+        "mean_S_ood": 12.196817225462873,
+        "mean_p_id": 2.041,
+        "mean_p_ood": 3.242
+      },
+      "SVHN": {
+        "auroc_p_posthoc": 0.799813,
+        "auroc_vacuity_posthoc": 0.855202,
+        "fpr95_p": 0.563,
+        "fpr95_vacuity": 0.681,
+        "mean_S_id": 12.573389791950726,
+        "mean_S_ood": 12.1253198845735,
+        "mean_p_id": 2.041,
+        "mean_p_ood": 3.365
+      }
+    },
+    "1.0": {
+      "CIFAR-100": {
+        "auroc_p_posthoc": 0.7672565000000001,
+        "auroc_vacuity_posthoc": 0.808052,
+        "fpr95_p": 0.717,
+        "fpr95_vacuity": 0.747,
+        "mean_S_id": 10.656873934093186,
+        "mean_S_ood": 10.569752838707759,
+        "mean_p_id": 1.768,
+        "mean_p_ood": 2.886
+      },
+      "SVHN": {
+        "auroc_p_posthoc": 0.800337,
+        "auroc_vacuity_posthoc": 0.854922,
+        "fpr95_p": 0.717,
+        "fpr95_vacuity": 0.693,
+        "mean_S_id": 10.656873934093186,
+        "mean_S_ood": 10.554043649098082,
+        "mean_p_id": 1.768,
+        "mean_p_ood": 2.969
+      }
+    }
+  },
+  "n_samples": 1000
+}

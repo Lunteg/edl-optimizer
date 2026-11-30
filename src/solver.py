@@ -95,7 +95,11 @@ def algorithm_1_exact(
     S : float
         Optimal total evidence S*.
     p : int
-        Optimal active-set size p*.
+        Optimal active-set size p*, i.e. the number of classes with
+        ``alpha_i > 1``.  Degenerate faces (where some of the "active"
+        classes are clamped back to ``alpha = 1``) all share the same
+        root and the same objective, so the effective size is reported
+        instead of the face index.
     alpha : np.ndarray
         Optimal Dirichlet parameters alpha* (K,), in the original order.
     """
@@ -168,7 +172,9 @@ def algorithm_1_exact(
 
             candidates.append({
                 "S": S_root,
-                "p": p,
+                # Effective active-set size: classes clamped to alpha == 1
+                # on a degenerate face do not belong to the active set.
+                "p": int(np.sum(alpha_sorted[:p] > 1.0)),
                 "alpha": alpha,
                 "L": L_val,
             })
@@ -197,7 +203,7 @@ def algorithm_1_exact(
 
             if L_val < best_L:
                 best_L = L_val
-                best_S, best_p, best_alpha = S_root, p, alpha
+                best_S, best_p, best_alpha = S_root, int(np.sum(alpha_sorted[:p] > 1.0)), alpha
 
         candidates.append({
             "S": best_S,

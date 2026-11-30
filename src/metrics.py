@@ -9,6 +9,7 @@ Standard out-of-distribution detection metrics used in the paper:
 """
 
 import numpy as np
+from scipy.special import logsumexp
 from sklearn.metrics import roc_auc_score
 from typing import Tuple
 
@@ -38,9 +39,11 @@ def compute_msp(eta: np.ndarray) -> np.ndarray:
 
 
 def compute_energy(logits: np.ndarray, T: float = 1.0) -> np.ndarray:
-    """Energy Score: -T * log(sum exp(z_k / T)).
+    """Energy Score: -T * logsumexp(z / T).
 
-    Lower energy means more likely in-distribution.
+    **Lower energy means more likely in-distribution** (confident samples
+    produce a large log-sum-exp), so pass ``higher_is_id=False`` to
+    :func:`compute_auroc`.
 
     Parameters
     ----------
@@ -54,14 +57,23 @@ def compute_energy(logits: np.ndarray, T: float = 1.0) -> np.ndarray:
     np.ndarray
         Energy scores of shape (N,).
 
+    Notes
+    -----
+    The sum is evaluated with a shifted-and-rescaled ``logsumexp``, but the
+    shift is *added back*, so the returned value equals
+    ``-T * log(sum_k exp(z_k / T))`` exactly.  An earlier version returned
+    ``-T * log(sum_k exp(z_k / T - max_k z_k / T))``: because the shift
+    depends on the sample, that quantity is a monotone reparametrisation of
+    the maximum probability rather than the energy, and it reproduced MSP
+    almost perfectly (AUROC identical to three decimals, Spearman > 0.99 on
+    CIFAR-10 vs SVHN).
+
     References
     ----------
     Liu et al., "Energy-based Out-of-distribution Detection", NeurIPS 2020.
     """
-    # LogSumExp with numerical stability
-    logits_shifted = logits - logits.max(axis=1, keepdims=True)
-    log_sum_exp = np.log(np.sum(np.exp(logits_shifted / T), axis=1))
-    return -T * log_sum_exp
+    scaled = logits / T
+    return -T * logsumexp(scaled, axis=1)
 
 
 def compute_vacuity(S: np.ndarray, K: int) -> np.ndarray:
@@ -118,6 +130,90 @@ def compute_auroc(
         scores = -scores
 
     return roc_auc_score(labels, scores)
+
+
+def compute_ece(
+    probs: np.ndarray,
+    labels: np.ndarray,
+    n_bins: int = 15,
+) -> float:
+    """Expected Calibration Error with equal-width confidence bins.
+
+    Parameters
+    ----------
+    probs : np.ndarray
+        Predictive probabilities of shape (N, K).
+    labels : np.ndarray
+        Integer class labels of shape (N,).
+    n_bins : int, optional
+        Number of confidence bins (default: 15, as in Guo et al. 2017).
+
+    Returns
+    -------
+    float
+        ECE, a weighted average of |accuracy - confidence| per bin.
+    """
+    probs = np.asarray(probs, dtype=float)
+    labels = np.asarray(labels)
+    conf = probs.max(axis=1)
+    pred = probs.argmax(axis=1)
+    correct = (pred == labels).astype(float)
+
+    edges = np.linspace(0.0, 1.0, n_bins + 1)
+    # Right-closed bins (0, 1/n], ..., ((n-1)/n, 1]; the first bin also
+    # collects confidence exactly equal to 0.
+    idx = np.clip(np.digitize(conf, edges[1:-1], right=False), 0, n_bins - 1)
+
+    ece = 0.0
+    for b in range(n_bins):
+        mask = idx == b
+        if not mask.any():
+            continue
+        ece += mask.mean() * abs(correct[mask].mean() - conf[mask].mean())
+    return float(ece)
+
+
+def compute_nll(probs: np.ndarray, labels: np.ndarray) -> float:
+    """Mean negative log-likelihood of the true labels.
+
+    Parameters
+    ----------
+    probs : np.ndarray
+        Predictive probabilities of shape (N, K).
+    labels : np.ndarray
+        Integer class labels of shape (N,).
+
+    Returns
+    -------
+    float
+        Mean NLL (lower is better).
+    """
+    probs = np.asarray(probs, dtype=float)
+    labels = np.asarray(labels)
+    p_true = np.clip(probs[np.arange(len(labels)), labels], 1e-12, None)
+    return float(-np.log(p_true).mean())
+
+
+def compute_brier(probs: np.ndarray, labels: np.ndarray) -> float:
+    """Multi-class Brier score (mean squared error against the one-hot target).
+
+    Parameters
+    ----------
+    probs : np.ndarray
+        Predictive probabilities of shape (N, K).
+    labels : np.ndarray
+        Integer class labels of shape (N,).
+
+    Returns
+    -------
+    float
+        Brier score (lower is better).
+    """
+    probs = np.asarray(probs, dtype=float)
+    labels = np.asarray(labels)
+    one_hot = np.zeros_like(probs)
+    one_hot[np.arange(len(labels)), labels] = 1.0
+    return float(np.mean(np.sum((probs - one_hot) ** 2, axis=1)))
 
 
 def compute_fpr_at_tpr(

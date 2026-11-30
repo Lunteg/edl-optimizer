@@ -1,0 +1,160 @@
+{
+  "K": 10,
+  "baselines": {
+    "CIFAR-100": {
+      "Energy": 0.862089,
+      "Energy_fpr95": 0.678,
+      "MSP": 0.862089,
+      "MSP_fpr95": 0.678
+    },
+    "SVHN": {
+      "Energy": 0.878817,
+      "Energy_fpr95": 0.75,
+      "MSP": 0.878817,
+      "MSP_fpr95": 0.75
+    }
+  },
+  "lams": {
+    "0.01": {
+      "CIFAR-100": {
+        "S_crit": 109.5442611083283,
+        "auroc_p": 0.850515,
+        "auroc_vacuity": 0.8778480000000001,
+        "fpr95_p": 0.506,
+        "fpr95_vacuity": 0.588,
+        "frac_S_gt_scrit_id": 0.0,
+        "frac_S_gt_scrit_ood": 0.0,
+        "mean_S_id": 104.53066858482843,
+        "mean_S_ood": 87.35380034061082,
+        "mean_p_id": 2.425,
+        "mean_p_ood": 4.522
+      },
+      "SVHN": {
+        "S_crit": 109.5442611083283,
+        "auroc_p": 0.791652,
+        "auroc_vacuity": 0.8703169999999999,
+        "fpr95_p": 0.793,
+        "fpr95_vacuity": 0.869,
+        "frac_S_gt_scrit_id": 0.0,
+        "frac_S_gt_scrit_ood": 0.0,
+        "mean_S_id": 104.53066858482843,
+        "mean_S_ood": 94.1829246771018,
+        "mean_p_id": 2.425,
+        "mean_p_ood": 3.799
+      }
+    },
+    "0.03": {
+      "CIFAR-100": {
+        "S_crit": 42.94677967205948,
+        "auroc_p": 0.8595969999999999,
+        "auroc_vacuity": 0.8747795,
+        "fpr95_p": 0.404,
+        "fpr95_vacuity": 0.62,
+        "frac_S_gt_scrit_id": 0.0,
+        "frac_S_gt_scrit_ood": 0.0,
+        "mean_S_id": 41.36373804720982,
+        "mean_S_ood": 36.946867039049984,
+        "mean_p_id": 1.874,
+        "mean_p_ood": 3.855
+      },
+      "SVHN": {
+        "S_crit": 42.94677967205948,
+        "auroc_p": 0.8322894999999999,
+        "auroc_vacuity": 0.8738790000000001,
+        "fpr95_p": 0.624,
+        "fpr95_vacuity": 0.853,
+        "frac_S_gt_scrit_id": 0.0,
+        "frac_S_gt_scrit_ood": 0.0,
+        "mean_S_id": 41.36373804720982,
+        "mean_S_ood": 38.59619421404472,
+        "mean_p_id": 1.874,
+        "mean_p_ood": 3.286
+      }
+    },
+    "0.1": {
+      "CIFAR-100": {
+        "S_crit": 19.74901334369538,
+        "auroc_p": 0.840105,
+        "auroc_vacuity": 0.8716725000000001,
+        "fpr95_p": 0.622,
+        "fpr95_vacuity": 0.636,
+        "frac_S_gt_scrit_id": 0.0,
+        "frac_S_gt_scrit_ood": 0.0,
+        "mean_S_id": 19.01509640900693,
+        "mean_S_ood": 17.898357874288045,
+        "mean_p_id": 1.528,
+        "mean_p_ood": 3.122
+      },
+      "SVHN": {
+        "S_crit": 19.74901334369538,
+        "auroc_p": 0.8538610000000001,
+        "auroc_vacuity": 0.876557,
+        "fpr95_p": 0.828,
+        "fpr95_vacuity": 0.793,
+        "frac_S_gt_scrit_id": 0.0,
+        "frac_S_gt_scrit_ood": 0.0,
+        "mean_S_id": 19.01509640900693,
+        "mean_S_ood": 18.265534466449907,
+        "mean_p_id": 1.528,
+        "mean_p_ood": 2.781
+      }
+    },
+    "0.3": {
+      "CIFAR-100": {
+        "S_crit": 13.208806911781442,
+        "auroc_p": 0.806349,
+        "auroc_vacuity": 0.8693359999999999,
+        "fpr95_p": 0.52,
+        "fpr95_vacuity": 0.643,
+        "frac_S_gt_scrit_id": 0.0,
+        "frac_S_gt_scrit_ood": 0.0,
+        "mean_S_id": 12.728846077216119,
+        "mean_S_ood": 12.389157336935536,
+        "mean_p_id": 1.362,
+        "mean_p_ood": 2.588
+      },
+      "SVHN": {
+        "S_crit": 13.208806911781442,
+        "auroc_p": 0.833193,
+        "auroc_vacuity": 0.8775580000000001,
+        "fpr95_p": 0.604,
+        "fpr95_vacuity": 0.774,
+        "frac_S_gt_scrit_id": 0.0,
+        "frac_S_gt_scrit_ood": 0.0,
+        "mean_S_id": 12.728846077216119,
+        "mean_S_ood": 12.486852794943697,
+        "mean_p_id": 1.362,
+        "mean_p_ood": 2.382
+      }
+    },
+    "1.0": {
+      "CIFAR-100": {
+        "S_crit": 10.955084903705862,
+        "auroc_p": 0.7782735,
+        "auroc_vacuity": 0.8685985,
+        "fpr95_p": 0.641,
+        "fpr95_vacuity": 0.639,
+        "frac_S_gt_scrit_id": 0.0,
+        "frac_S_gt_scrit_ood": 0.0,
+        "mean_S_id": 10.693645450623348,
+        "mean_S_ood": 10.614390613966957,
+        "mean_p_id": 1.257,
+        "mean_p_ood": 2.259
+      },
+      "SVHN": {
+        "S_crit": 10.955084903705862,
+        "auroc_p": 0.7979775,
+        "auroc_vacuity": 0.8768509999999999,
+        "fpr95_p": 0.72,
+        "fpr95_vacuity": 0.78,
+        "frac_S_gt_scrit_id": 0.0,
+        "frac_S_gt_scrit_ood": 0.0,
+        "mean_S_id": 10.693645450623348,
+        "mean_S_ood": 10.636443080864218,
+        "mean_p_id": 1.257,
+        "mean_p_ood": 2.105
+      }
+    }
+  },
+  "n_samples": 1000
+}

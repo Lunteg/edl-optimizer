@@ -1,0 +1,153 @@
+{
+  "baselines": {
+    "CIFAR-100": {
+      "Energy": {
+        "auroc": 0.759001,
+        "fpr95": 0.672
+      },
+      "MSP": {
+        "auroc": 0.758452,
+        "fpr95": 0.672
+      },
+      "p*(model)": {
+        "auroc": 0.41805000000000003,
+        "fpr95": 0.898
+      },
+      "vacuity(model)": {
+        "auroc": 0.758224,
+        "fpr95": 0.672
+      }
+    },
+    "SVHN": {
+      "Energy": {
+        "auroc": 0.8390810000000001,
+        "fpr95": 0.714
+      },
+      "MSP": {
+        "auroc": 0.8379120000000001,
+        "fpr95": 0.714
+      },
+      "p*(model)": {
+        "auroc": 0.42207900000000004,
+        "fpr95": 0.933
+      },
+      "vacuity(model)": {
+        "auroc": 0.839165,
+        "fpr95": 0.714
+      }
+    }
+  },
+  "lams": {
+    "0.01": {
+      "CIFAR-100": {
+        "auroc_p_posthoc": 0.41805000000000003,
+        "auroc_vacuity_posthoc": 0.7582930000000001,
+        "fpr95_p": 0.898,
+        "fpr95_vacuity": 0.672,
+        "mean_S_id": 16.781211398147068,
+        "mean_S_ood": 11.881349664297943,
+        "mean_p_id": 0.954,
+        "mean_p_ood": 0.774
+      },
+      "SVHN": {
+        "auroc_p_posthoc": 0.4216480000000001,
+        "auroc_vacuity_posthoc": 0.839195,
+        "fpr95_p": 0.934,
+        "fpr95_vacuity": 0.714,
+        "mean_S_id": 16.781211398147068,
+        "mean_S_ood": 10.631823718171926,
+        "mean_p_id": 0.954,
+        "mean_p_ood": 0.781
+      }
+    },
+    "0.03": {
+      "CIFAR-100": {
+        "auroc_p_posthoc": 0.41795499999999997,
+        "auroc_vacuity_posthoc": 0.758426,
+        "fpr95_p": 0.899,
+        "fpr95_vacuity": 0.672,
+        "mean_S_id": 14.701257932653782,
+        "mean_S_ood": 11.414924697103709,
+        "mean_p_id": 0.953,
+        "mean_p_ood": 0.773
+      },
+      "SVHN": {
+        "auroc_p_posthoc": 0.42200450000000006,
+        "auroc_vacuity_posthoc": 0.8392080000000001,
+        "fpr95_p": 0.934,
+        "fpr95_vacuity": 0.714,
+        "mean_S_id": 14.701257932653782,
+        "mean_S_ood": 10.492160622240757,
+        "mean_p_id": 0.953,
+        "mean_p_ood": 0.781
+      }
+    },
+    "0.1": {
+      "CIFAR-100": {
+        "auroc_p_posthoc": 0.418868,
+        "auroc_vacuity_posthoc": 0.758602,
+        "fpr95_p": 0.9,
+        "fpr95_vacuity": 0.672,
+        "mean_S_id": 12.213997337106516,
+        "mean_S_ood": 10.73254998352219,
+        "mean_p_id": 0.949,
+        "mean_p_ood": 0.772
+      },
+      "SVHN": {
+        "auroc_p_posthoc": 0.4229995,
+        "auroc_vacuity_posthoc": 0.839239,
+        "fpr95_p": 0.935,
+        "fpr95_vacuity": 0.714,
+        "mean_S_id": 12.213997337106516,
+        "mean_S_ood": 10.268068692955659,
+        "mean_p_id": 0.949,
+        "mean_p_ood": 0.78
+      }
+    },
+    "0.3": {
+      "CIFAR-100": {
+        "auroc_p_posthoc": 0.419876,
+        "auroc_vacuity_posthoc": 0.7586800000000001,
+        "fpr95_p": 0.9,
+        "fpr95_vacuity": 0.672,
+        "mean_S_id": 10.815136359540608,
+        "mean_S_ood": 10.28658180338632,
+        "mean_p_id": 0.946,
+        "mean_p_ood": 0.772
+      },
+      "SVHN": {
+        "auroc_p_posthoc": 0.421914,
+        "auroc_vacuity_posthoc": 0.8392289999999999,
+        "fpr95_p": 0.94,
+        "fpr95_vacuity": 0.714,
+        "mean_S_id": 10.815136359540608,
+        "mean_S_ood": 10.110855192747113,
+        "mean_p_id": 0.946,
+        "mean_p_ood": 0.775
+      }
+    },
+    "1.0": {
+      "CIFAR-100": {
+        "auroc_p_posthoc": 0.4187289999999999,
+        "auroc_vacuity_posthoc": 0.758645,
+        "fpr95_p": 0.905,
+        "fpr95_vacuity": 0.672,
+        "mean_S_id": 10.230084099418946,
+        "mean_S_ood": 10.085830826244713,
+        "mean_p_id": 0.943,
+        "mean_p_ood": 0.767
+      },
+      "SVHN": {
+        "auroc_p_posthoc": 0.42255250000000005,
+        "auroc_vacuity_posthoc": 0.839223,
+        "fpr95_p": 0.941,
+        "fpr95_vacuity": 0.714,
+        "mean_S_id": 10.230084099418946,
+        "mean_S_ood": 10.035278179007596,
+        "mean_p_id": 0.943,
+        "mean_p_ood": 0.774
+      }
+    }
+  },
+  "n_samples": 1000
+}

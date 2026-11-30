@@ -226,7 +226,7 @@ def run_experiment(
         vac_ood = compute_vacuity(ood_S, K)
 
         auroc_msp = compute_auroc(msp_id, msp_ood, higher_is_id=True)
-        auroc_energy = compute_auroc(energy_id, energy_ood, higher_is_id=True)
+        auroc_energy = compute_auroc(energy_id, energy_ood, higher_is_id=False)
         auroc_vac = compute_auroc(vac_id, vac_ood, higher_is_id=False)
 
         best_baseline = max(auroc_msp, auroc_energy)
@@ -261,7 +261,7 @@ def run_experiment(
     energy_adv_ood = compute_energy(logits_adv)
 
     auroc_msp_adv = compute_auroc(msp_id, max_adv, higher_is_id=True)
-    auroc_energy_adv = compute_auroc(energy_id, energy_adv_ood, higher_is_id=True)
+    auroc_energy_adv = compute_auroc(energy_id, energy_adv_ood, higher_is_id=False)
     auroc_vac_adv = compute_auroc(vac_id, vac_adv, higher_is_id=False)
 
     best_auroc_adv = max(auroc_msp_adv, auroc_energy_adv, auroc_vac_adv)

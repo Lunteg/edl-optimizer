@@ -213,17 +213,24 @@ def compute_g_p(
 
     Notes
     -----
-    Returns a large value (1e9) if any active class violates alpha > 1,
-    indicating that this p is invalid for the given S.
+    This is the **continuous extension** of ``g_p``: every summand is
+    ``max(1, alpha_i(theta(S)))``, which is exactly the value returned by
+    :func:`solve_alpha_for_theta` (it already enforces the box constraint
+    ``alpha >= 1``).  No sentinel is used, so ``g_p`` is continuous in
+    ``S`` and a sign change can be bracketed on every face.
+
+    Earlier releases returned a sentinel ``1e9`` as soon as an active
+    class had ``alpha <= 1``.  Since that sentinel is *positive* at both
+    ends of a bracket, whole faces were silently skipped; see the note in
+    ``README.md`` and ``tests/test_certified.py``.
     """
     theta_S = theta_exact(S, lam, K)
     alpha_sum = 0.0
 
     for i in range(p):
+        # solve_alpha_for_theta returns 1.0 for inactive classes, so the
+        # box constraint is already enforced and the sum stays continuous.
         alpha_i = solve_alpha_for_theta(eta_sorted[i], theta_S, lam)
-        # Check if the class is actually active
-        if alpha_i <= 1.0 + 1e-9:
-            return 1e9  # Invalid: this class cannot be active
         alpha_sum += alpha_i
 
     # Inactive classes: alpha_j = 1
@@ -261,6 +268,14 @@ def compute_g_p_prime(
     -------
     float
         Derivative g_p'(S).
+
+    Notes
+    -----
+    A class with ``alpha_i == 1`` is inactive: ``alpha_i`` is pinned by the
+    box constraint, the derivative of a constant is zero, and the class
+    contributes nothing to the sum.  Earlier releases returned a sentinel
+    ``1e9`` here instead, which broke the SOSC check on partially active
+    faces.
     """
     theta_S = theta_exact(S, lam, K)
     dtheta_dS = theta_prime(S, lam, K)
@@ -268,8 +283,9 @@ def compute_g_p_prime(
     sum_inv_h_prime = 0.0
     for i in range(p):
         alpha_i = solve_alpha_for_theta(eta_sorted[i], theta_S, lam)
-        if alpha_i <= 1.0 + 1e-9:
-            return 1e9  # Invalid: class cannot be active
+        if alpha_i <= 1.0:
+            # Inactive class: alpha is pinned at 1, so d alpha / d theta = 0.
+            continue
         dh_dalpha = h_prime(alpha_i, eta_sorted[i], lam)
         sum_inv_h_prime += 1.0 / dh_dalpha
 

@@ -1,9 +1,15 @@
 """
 Table 1: Synthetic Data Validation
 ==================================
-Compares Algorithm 1 against L-BFGS-B and PGD on synthetic data.
-Demonstrates that standard solvers fail to identify active sets correctly,
-while Algorithm 1 achieves 100% accuracy.
+Compares Algorithm 1 against L-BFGS-B, multi-start SLSQP and PGD on
+synthetic data.
+
+The reference solution is the best point found by *any* of the methods
+(Algorithm 1 itself included), never Algorithm 1 alone -- a self-comparison
+would report a meaningless 100% accuracy by construction.  A subsample is
+additionally checked against the interval certified solver
+(:func:`src.certified.solve`), which proves global optimality rather than
+comparing heuristics.
 """
 
 import numpy as np
@@ -14,6 +20,7 @@ import sys
 import os
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from src.certified import solve
 from src.solver import algorithm_1_exact
 from src.core import compute_loss
 from src.utils import set_global_seed
@@ -77,16 +84,50 @@ def active_set_accuracy(
     return accuracy_score(active_true, active_pred) * 100.0
 
 
-def boundary_deviation(
-    alpha_pred: np.ndarray,
-    alpha_true: np.ndarray,
-    tol: float = 1e-3,
-) -> float:
-    """Mean |alpha - alpha_true| over inactive classes (alpha_true = 1)."""
-    inactive = alpha_true <= 1.0 + tol
-    if inactive.sum() == 0:
-        return 0.0
-    return np.mean(np.abs(alpha_pred[inactive] - 1.0))
+def slsqp_solve(eta: np.ndarray, lam: float, K: int, x0: np.ndarray) -> np.ndarray:
+    """Constrained SLSQP baseline with box constraints alpha >= 1."""
+    res = minimize(
+        lambda a: compute_loss(a, eta, lam),
+        x0=x0,
+        method="SLSQP",
+        bounds=[(1.0, None)] * K,
+        options={"ftol": 1e-15, "maxiter": 500},
+    )
+    return np.maximum(res.x, 1.0)
+
+
+def reference_solution(
+    eta: np.ndarray,
+    lam: float,
+    K: int,
+    n_starts: int = 4,
+):
+    """Best point found by any method, used as the comparison reference.
+
+    Parameters
+    ----------
+    eta : np.ndarray
+        Softmax probabilities (K,).
+    lam : float
+        Regularization parameter.
+    K : int
+        Number of classes.
+    n_starts : int, optional
+        Number of SLSQP restarts in addition to Algorithm 1 (default: 4).
+
+    Returns
+    -------
+    alpha_ref : np.ndarray
+        Candidate with the smallest objective.
+    loss_ref : float
+        Its objective value.
+    """
+    candidates = [algorithm_1_exact(eta, lam, K)[2]]
+    for offset in np.linspace(0.0, 1.5, n_starts):
+        candidates.append(slsqp_solve(eta, lam, K, np.ones(K) + offset + 0.1 * eta))
+    losses = [compute_loss(a, eta, lam) for a in candidates]
+    best = int(np.argmin(losses))
+    return candidates[best], float(losses[best])
 
 
 def run_experiment(
@@ -94,8 +135,24 @@ def run_experiment(
     lam: float = 0.1,
     n_configs: int = 1000,
     seed: int = 42,
+    n_certified: int = 20,
 ):
-    """Run synthetic validation experiment."""
+    """Run synthetic validation experiment.
+
+    Parameters
+    ----------
+    K : int, optional
+        Number of classes (default: 10).
+    lam : float, optional
+        Regularization parameter (default: 0.1).
+    n_configs : int, optional
+        Number of random Dirichlet configurations (default: 1000).
+    seed : int, optional
+        RNG seed (default: 42).
+    n_certified : int, optional
+        How many configurations to cross-check with the interval certified
+        solver (default: 20; it costs ~1-2 s per problem).
+    """
     set_global_seed(seed)
 
     print("=" * 70)
@@ -106,76 +163,73 @@ def run_experiment(
     # Generate random probability vectors eta from a Dirichlet distribution
     etas = np.random.dirichlet(np.ones(K) * 0.5, size=n_configs)
 
-    # Storage for results
+    # Storage: relative optimality gap (%), active-set mismatch (% of
+    # classes with a wrong activity flag) and distance to the reference.
     results = {
-        "alg1": {"acc": [], "err": [], "bound": []},
-        "lbfgs": {"acc": [], "err": [], "bound": []},
-        "pgd": {"acc": [], "err": [], "bound": []},
+        name: {"gap": [], "mismatch": [], "dist": []}
+        for name in ("alg1", "lbfgs", "slsqp", "pgd")
     }
+
+    n_certified = min(n_certified, n_configs)
+    certified_ok = 0
 
     for i, eta in enumerate(etas):
         if (i + 1) % 200 == 0:
             print(f"  [{i + 1}/{n_configs}]")
 
-        # Ground truth: Algorithm 1
-        S_true, p_true, alpha_true = algorithm_1_exact(eta, lam, K)
+        # Reference: the best point found by ANY method (not Algorithm 1 alone)
+        alpha_ref, loss_ref = reference_solution(eta, lam, K)
 
-        # L-BFGS-B baseline
-        alpha_lbfgs = lbfgsb_solve(eta, lam, K)
-        results["lbfgs"]["acc"].append(
-            active_set_accuracy(alpha_lbfgs, alpha_true)
-        )
-        results["lbfgs"]["err"].append(
-            np.linalg.norm(alpha_lbfgs - alpha_true)
-        )
-        results["lbfgs"]["bound"].append(
-            boundary_deviation(alpha_lbfgs, alpha_true)
-        )
+        # Global-optimality certificate on a subsample
+        if i < n_certified:
+            _, p_cert, alpha_cert, cert = solve(eta, lam, K)
+            agree = (
+                cert.loss <= loss_ref + 1e-9
+                and abs(cert.loss - loss_ref) <= 1e-7 * max(1.0, loss_ref)
+                and int(np.sum(alpha_cert > 1.0)) == p_cert
+            )
+            certified_ok += int(agree)
 
-        # PGD baseline
-        alpha_pgd = pgd_solve(eta, lam, K)
-        results["pgd"]["acc"].append(
-            active_set_accuracy(alpha_pgd, alpha_true)
-        )
-        results["pgd"]["err"].append(
-            np.linalg.norm(alpha_pgd - alpha_true)
-        )
-        results["pgd"]["bound"].append(
-            boundary_deviation(alpha_pgd, alpha_true)
-        )
+        methods = {
+            "alg1": algorithm_1_exact(eta, lam, K)[2],
+            "lbfgs": lbfgsb_solve(eta, lam, K),
+            "slsqp": slsqp_solve(eta, lam, K, np.ones(K) + 0.01),
+            "pgd": pgd_solve(eta, lam, K),
+        }
+        for name, alpha in methods.items():
+            loss = compute_loss(alpha, eta, lam)
+            results[name]["gap"].append(100.0 * (loss - loss_ref) / abs(loss_ref))
+            results[name]["mismatch"].append(
+                100.0 - active_set_accuracy(alpha, alpha_ref)
+            )
+            results[name]["dist"].append(float(np.linalg.norm(alpha - alpha_ref)))
 
-        # Algorithm 1 (self-consistency check)
-        results["alg1"]["acc"].append(100.0)
-        results["alg1"]["err"].append(0.0)
-        results["alg1"]["bound"].append(0.0)
-
-    # Print results
-    print("\n" + "-" * 70)
+    print("\n" + "-" * 78)
     print(
-        f"{'Method':<15} {'Active Set Acc.':<20} {'Mean ||alpha-alpha*||':<22} "
-        f"{'Boundary dev.':<15}"
+        f"{'Method':<15} {'Active-set mismatch %':<22} {'Rel. gap %':<14} "
+        f"{'Mean ||a - a_ref||':<18}"
     )
-    print("-" * 70)
+    print("-" * 78)
 
     for name, label in [
         ("alg1", "Alg. 1 (ours)"),
         ("lbfgs", "L-BFGS-B"),
+        ("slsqp", "SLSQP"),
         ("pgd", "PGD"),
     ]:
-        acc = np.array(results[name]["acc"])
-        err = np.array(results[name]["err"])
-        bound = np.array(results[name]["bound"])
+        gap = np.array(results[name]["gap"])
+        mismatch = np.array(results[name]["mismatch"])
+        dist = np.array(results[name]["dist"])
+        print(
+            f"{label:<15} {mismatch.mean():<22.2f} {gap.mean():<14.3e} "
+            f"{dist.mean():<18.3e}"
+        )
 
-        if name == "alg1":
-            print(
-                f"{label:<15} {acc.mean():.1f} +/- {acc.std():.1f}"
-                f"{'':>5}{err.mean():.2e}{'':>12}Analytical"
-            )
-        else:
-            print(
-                f"{label:<15} {acc.mean():.1f} +/- {acc.std():.1f}"
-                f"{'':>5}{err.mean():.2e}{'':>12}{bound.mean():.2e}"
-            )
+    print("-" * 78)
+    print(
+        f"Certified cross-check: {certified_ok}/{n_certified} subsample problems "
+        f"reach the reference objective (interval solver)."
+    )
 
 
 if __name__ == "__main__":
