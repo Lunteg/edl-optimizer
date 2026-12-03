@@ -49,13 +49,21 @@ end of the tail; the damage is confined to the far-OOD sets (SVHN 0.2261 →
 perturbation test separates what is numerically stable from what is not: on the
 six CE configurations the mean of `S*`, and hence `u`, moves by less than 1 %
 under a 10 % multiplicative perturbation of the softmax and AUROC(`u`) by at
-most 0.0022, whereas the per-object count `p*` flips in 3.5–11.5 % of objects,
+most 0.0022 over σ ≤ 10 % (0.0015 at σ = 10 %), whereas the per-object count `p*`
+flips in 3.5–11.5 % of objects,
 because its boundary is the degenerate face `α_i = 1`. On the evidential head,
 where 12 % of the ID pool sits exactly on that face, the count is not identified
 at all and `mean p*` changes several-fold, while `S*` and `u` stay bounded —
 which is why that trajectory serves as a control rather than as a point of the
-law. The paper thus delivers a certified tool, a measured applicability map, and
-a quantitative bound on what abstaining from OOD labels costs.
+law. An equal-weight mean of the fusion and Deep kNN, both standardised by the
+ID spread, is then the only unlabelled composite that beats kNN: 0.9106 AUROC
+against 0.8987 (+0.0119, interval above zero in 9 of 12 cells) and FPR@95 0.3892
+against 0.4082, with a tail gain of up to 0.1110; since it exceeds the oracle
+fusion of the four signals (0.9088), the residual deficit lies in the kNN
+features rather than in the weights, and the price is the feature bank that kNN
+already requires. The paper thus delivers a certified tool, a measured
+applicability map, and a quantitative bound on what abstaining from OOD labels
+costs.
 
 **Keywords:** evidential deep learning; out-of-distribution detection;
 uncertainty quantification; certified optimization; Mahalanobis distance;

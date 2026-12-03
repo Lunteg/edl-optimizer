@@ -4,11 +4,12 @@ This file records, claim by claim, what the submitted manuscript said, what the
 measurement says, and where the new number comes from. It is the companion of
 `docs/article2_v2_ru.md`. The article's tables 1–13 are checked against the
 artefacts by `experiments/check_paper_claims.py` (536 cells, 0 problems); tables
-14–15 are outside that audit and are gated instead by `--check` in
-`experiments/run_stability.py`, `experiments/run_fusion_probe.py` and by
-`tests/test_article2_artifacts.py`. The numbers below are copied from those
-tables except where the row says otherwise (the `mean p*` ordering and `K/S_crit`
-are recomputed from the same artefacts).
+14–16 are outside that audit and are gated instead by `--check` in
+`experiments/run_stability.py`, `experiments/run_fusion_probe.py` (which also
+recomputes the hybrid bootstrap of table 16 and tests the claims §5.11 makes
+about it) and by `tests/test_article2_artifacts.py`. The numbers below are copied
+from those tables except where the row says otherwise (the `mean p*` ordering and
+`K/S_crit` are recomputed from the same artefacts).
 
 Legend for the source column:
 
@@ -90,7 +91,7 @@ claims:
   `AUROC(fusion) < AUROC(kNN)` (16 of 17 by more than one point). That is why
   the article speaks about a *boundary*, not about a win over `u` alone.
 
-## 6. Post-hoc mechanism block (§5.9–5.10, hypothesis H8)
+## 6. Post-hoc mechanism block (§5.9–5.11, hypothesis H8)
 
 These rows are measured *after* H1–H7 were fixed and are marked as post hoc in the
 article; they explain why H4 holds and where it stops.
@@ -107,7 +108,9 @@ article; they explain why H4 holds and where it stops.
 | 28 | the FPR@95 deficit comes from the weight of `u`, not from the fusion rule | FPR@95 rises monotonically in `w` over `D + H + w·u`: 0,4156 / 0,4257 / 0,4373 / 0,4462 / 0,4713 for `w` = 0 / 0,25 / 0,5 / 0,75 / 1 (mean over the 12 cells), i.e. +0,056 on the whole segment | `fuse` |
 | 29 | equal weights are not the optimum on either axis | AUROC peaks in the interior at `w = 0,5` (0,8967) and is flat over 0,25–1,00 (width 0,0022); at `w = 1` AUROC is 0,0017 below the peak and FPR@95 is 0,034 above `w = 0,5`. The equal weight sits at the top of the AUROC plateau and at the wrong end of the tail: the loss in table 11 is the implicit price of that choice | `fuse` |
 | 30 | `u` carries mid-distribution, not tail, information | per-split FPR@95 from `w = 0` to 1: SVHN 0,2261 → 0,3147, Textures 0,3105 → 0,4056, but CIFAR-100 0,7101 → 0,6935; `D+u` alone gives 0,8905 / 0,4115 (the best tail of the family), `H+u` 0,8179 / 0,7328 | `fuse` |
-| 31 | the signals are complementary to kNN rather than redundant | ID-standardised mean of the fusion and kNN: 0,9106 AUROC and 0,3892 FPR@95, better than kNN in 9 and 8 of 12 cells, with arbitrary equal weights and no OOD labels; reported as a diagnostic, not as a recommendation | `fuse` |
+| 31 | the signals are complementary to kNN rather than redundant | promoted to §5.11 and table 16: the ID-standardised equal-weight mean of the fusion and kNN gives 0,9106 AUROC against 0,8987 (+0,0119, 95 % CI above zero in 9 of 12 cells and below zero in 2) and FPR@95 0,3892 against 0,4082 (gain 0,0190, interval above zero in 3 cells — up to +0,1110 on `resnet18-ce`/SVHN — and below zero in 2); weights 0,5/0,5 are arbitrary and unfitted, and the hybrid needs the feature bank of kNN, so it is an improvement of Deep kNN rather than a cheaper detector | `fuse` |
+| 32 | the deficit to kNN is entirely a matter of weights (refines row 25) | the hybrid beats the oracle four-signal fusion that is allowed to see the OOD labels: 0,9106 against 0,9088. The +0,0138 of row 25 is the price of unlabelled weights *within* the four signals; part of the deficit lies in the kNN features, which no reweighting of `D`, `H`, `u`, `p*` recovers | `fuse`, `head` |
+| 33 | the hybrid is better on both axes everywhere | no: the tail gain is conditional. FPR@95 intervals are above zero in 3 of 12 cells (`resnet18-ce`/SVHN +0,1110, `resnet18-ce`/Textures +0,0718, `cnn64-ce-s43`/CIFAR-100 +0,0630) and below zero in 2 (`cnn64-ce-s42`/SVHN −0,0330, `resnet18-ce`/CIFAR-100 −0,0370); AUROC is significantly worse in the same two cells, both of which are ones where kNN is saturated (0,9900 and 0,8833) | `fuse` |
 
 Known residual weaknesses, stated in the article rather than hidden: 20 points are
 5 `λ` values on 4 backbones, three of which share the `cnn64` family, so the

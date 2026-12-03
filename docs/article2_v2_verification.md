@@ -8,21 +8,21 @@ compare a fresh clone against this record.
 
 | command | output |
 |---|---|
-| `python -m pytest -q` | `185 passed, 4 skipped` (the skips need `data/`, which is not tracked) |
+| `python -m pytest -q` | `187 passed, 4 skipped` (the skips need `data/`, which is not tracked) |
 | `python experiments/check_paper_claims.py` | `checked 536/536 numbers in 15 tables`, `no problems` |
 | `python experiments/run_lambda_sweep.py` (2 rows, `λ = 0.1`) | max abs difference against the committed artifact `0.0` |
 | `python experiments/report_lambda_law.py --check` | `check passed` |
-| `python experiments/run_fusion_probe.py --check` | `check passed: 12 cells reproduce headroom_results.json at w = 0 and w = 1` |
+| `python experiments/run_fusion_probe.py --check` | `check passed: 12 cells reproduce headroom_results.json at w = 0 and w = 1 (tolerance 5e-04); the hybrid bootstrap re-derives on 12 cells` |
 | `python experiments/run_stability.py --check` | `check passed: 8 configurations`; `flip <= 0.115`, `drift of mean p* <= 0.006`, `rel change of S*: ID <= 0.0037, SVHN <= 0.0085`, `AUROC(u) moves by <= 0.0078` |
-| `python experiments/build_article2_docx.py --audit` | `640590 bytes: 21 tables, 4 figures, 6 equations, 18 + 18 references`, `audit passed` |
+| `python experiments/build_article2_docx.py --audit` | `644732 bytes: 22 tables, 4 figures, 6 equations, 18 + 18 references`, `audit passed` |
 
-## Artifacts of the two new blocks
+## Artifacts of the three new blocks
 
 | file | bytes | sha256 (first 16) |
 |---|---|---|
 | `experiments/stability_results.json` | 37 015 | `1294ad5759731308` |
-| `experiments/fusion_probe_results.json` | 26 105 | `60aaa3148412d415` |
-| `docs/article2_v2_ru.docx` | 640 590 | `7d2d1c573be5a805` |
+| `experiments/fusion_probe_results.json` | 32 149 | `911c80264f80dd00` |
+| `docs/article2_v2_ru.docx` | 644 732 | `e81dcc0629b7efa7` |
 
 ## How the stability matrix was produced
 
@@ -43,3 +43,20 @@ Each process took 370–384 s of wall time (1583 s of CPU in total); the merge o
 re-orders `configs` in `--tags` order and recomputes the ceilings, and
 `--check` passes on the merged file. `--draws 1` is recorded inside the artifact
 (`"draws": 1`), so the noise budget of every number is explicit.
+
+## How the hybrid block (table 16) was produced
+
+`run_fusion_probe.py` reuses the cached per-object scores and the protocol of
+§5.4–5.6. Both composites are divided by the ID standard deviation (otherwise the
+sum is dominated by the scale of `D`), added with weights 0,5/0,5 — no fitting, no
+OOD labels anywhere in the construction — and the difference against kNN is
+bootstrapped over objects: 600 resamples, seed 2026, the ID and the OOD pool
+resampled independently and the same indices scoring both detectors. The full run
+takes 23 s and `--check` 25 s; the check recomputes the bootstrap from the scores
+and compares it with the artifact at 2e-3, then tests the claims §5.11 makes
+(mean gain, and how many cells have an interval clear of zero on either side).
+
+The result is not a seed artefact: rerunning the same bootstrap with seed 11
+leaves every count unchanged — 9 cells above zero and 2 below for AUROC, 3 above
+and 2 below for FPR@95 — so the intervals that carry the claims of §5.11 do not
+depend on the seed.

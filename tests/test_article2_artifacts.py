@@ -1,18 +1,20 @@
-"""Guard: tables 14–15 of Article 2 follow their artifacts.
+"""Guard: tables 14–16 of Article 2 follow their artifacts.
 
-Two blocks were added after submission: the stability matrix of the exact solver
-(``experiments/run_stability.py`` → table 14) and the weight sweep of ``u``
-(``experiments/run_fusion_probe.py`` → table 15).  ``check_paper_claims.py``
-audits tables 1–13 only, so the new tables are gated here:
+Three blocks were added after submission: the stability matrix of the exact
+solver (``experiments/run_stability.py`` → table 14), the weight sweep of ``u``
+(``experiments/run_fusion_probe.py`` → table 15) and the equal-weight hybrid of
+the fusion with kNN (same script, ``hybrid`` block → table 16).
+``check_paper_claims.py`` audits tables 1–13 only, so the new tables are gated
+here:
 
 * both scripts must pass their own ``--check``, which encodes the claims the
   manuscript makes about them (the corpus mean does not move, the detector does
-  not move, and the sweep re-derives ``headroom_results.json`` at ``w = 0`` and
-  ``w = 1``);
-* every number printed in the two markdown tables must equal the artifact, after
-  the decimal comma of the manuscript is turned back into a point;
+  not move, the sweep re-derives ``headroom_results.json`` at ``w = 0`` and
+  ``w = 1``, and the hybrid bootstrap re-derives with the stored seed);
+* every number printed in the three markdown tables must equal the artifact,
+  after the decimal comma of the manuscript is turned back into a point;
 * the artifacts must keep the schema the text relies on (4 backbones x 2
-  ``lambda`` x 2 pools, six noise levels).
+  ``lambda`` x 2 pools, six noise levels; 12 hybrid cells with both intervals).
 """
 
 import json
@@ -180,3 +182,53 @@ def test_manuscript_quotes_the_sweep(manuscript):
     text = "\n".join(manuscript)
     for token in ("0,0017", "0,034", "0,4156", "0,4713", "0,8967"):
         assert token in text, token
+
+
+def interval(text):
+    """The two bounds of a ``[+a; +b]`` cell, with the manuscript's comma."""
+    inside = text[text.index("[") + 1:text.index("]")]
+    return [number(part) for part in inside.split(";")]
+
+
+def test_hybrid_table_matches_artifact(fusion, manuscript):
+    """Table 16 is the artifact's hybrid block, cell by cell."""
+    rows = table_rows(manuscript, "**Таблица 16.**")
+    hybrid = fusion["hybrid"]
+    assert len(rows) == len(hybrid["cells"]) == 12
+    for row, cell in zip(rows, hybrid["cells"]):
+        tag, split = [part.strip() for part in row[0].split("/")]
+        assert tag == "`%s`" % cell["tag"] and split == cell["split"], row[0]
+        assert number(row[1]) == pytest.approx(cell["auroc"], abs=5e-5)
+        assert number(row[2]) == pytest.approx(cell["auroc_knn"], abs=5e-5)
+        assert number(row[3]) == pytest.approx(cell["d_auroc"], abs=5e-5)
+        assert interval(row[3]) == pytest.approx(
+            [cell["d_auroc_lo"], cell["d_auroc_hi"]], abs=5e-5)
+        assert number(row[4]) == pytest.approx(cell["fpr95"], abs=5e-5)
+        assert number(row[5]) == pytest.approx(cell["fpr95_knn"], abs=5e-5)
+        assert number(row[6]) == pytest.approx(cell["d_fpr95"], abs=5e-5)
+        assert interval(row[6]) == pytest.approx(
+            [cell["d_fpr95_lo"], cell["d_fpr95_hi"]], abs=5e-5)
+    # The sign convention is the caption's: a positive delta favours the hybrid.
+    for cell in hybrid["cells"]:
+        assert cell["d_auroc"] == pytest.approx(
+            cell["auroc"] - cell["auroc_knn"], abs=1e-12)
+        assert cell["d_fpr95"] == pytest.approx(
+            cell["fpr95_knn"] - cell["fpr95"], abs=1e-12)
+    # The counts and the means are the ones §5.11 quotes.
+    summary = hybrid["summary"]
+    assert summary["auroc_positive"] == 9
+    assert summary["auroc_negative"] == 2
+    assert summary["fpr95_positive"] == 3
+    assert summary["fpr95_negative"] == 2
+    assert summary["d_auroc_mean"] == pytest.approx(0.0119, abs=5e-5)
+    assert summary["d_fpr95_mean"] == pytest.approx(0.0190, abs=5e-5)
+
+
+def test_manuscript_quotes_the_hybrid(manuscript):
+    """The numbers the text draws from table 16 are the table's numbers."""
+    text = "\n".join(manuscript)
+    for token in ("0,9106", "0,8987", "+0,0119", "0,1110", "0,9088", "9 ячейках"):
+        assert token in text, token
+    # The hybrid section exists and the abstract points at it.
+    assert "### 5.11." in text
+    assert "(§5.11)" in text

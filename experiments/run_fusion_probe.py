@@ -21,8 +21,17 @@ Reported per cell (4 backbones x 3 OOD sets): AUROC and FPR@95 of ``D``, ``H``,
 an ID-standardised mean of the fusion and kNN, and the oracle logistic fits on
 ``(D,H,u)`` and ``(D,H,u,p*)``.
 
+The last of these, the equal-weight mean of the fusion and kNN after both are
+standardised by the ID spread, is the only unlabelled composite that beats kNN
+on AUROC; §5.11 of the paper reports it with a paired object bootstrap, which is
+computed here as the ``hybrid`` block of the artifact.  Sign convention: there
+``d_auroc`` is hybrid minus kNN and ``d_fpr95`` is kNN minus hybrid, so a
+positive number means the hybrid is better on that axis.
+
 ``--check`` re-derives the committed ``headroom_results.json`` at ``w = 0`` and
-``w = 1``, so the sweep cannot drift away from the tables it explains.
+``w = 1``, recomputes the hybrid bootstrap with the stored seed, and asserts the
+claims the manuscript makes about it (the mean gain, and how many cells have an
+interval clear of zero on either side).
 
 Usage
 -----
@@ -53,6 +62,12 @@ WEIGHTS = (0.0, 0.25, 0.5, 0.75, 1.0)
 HEADROOM = os.path.join(REPO_ROOT, "experiments", "headroom_results.json")
 OUT = os.path.join(REPO_ROOT, "experiments", "fusion_probe_results.json")
 TOL = 5e-4
+BOOT_DRAWS = 600
+BOOT_SEED = 2026
+# The claims §5.11 makes about the hybrid, as numbers the check can test.
+HYBRID_CLAIMS = {"d_auroc_mean": (0.010, 0.014), "auroc_positive": (9, 12),
+                 "auroc_negative": (0, 2), "d_fpr95_mean": (0.015, 0.023),
+                 "fpr95_positive": (3, 12), "fpr95_negative": (0, 2)}
 
 
 def auroc(id_scores, ood_scores):
@@ -81,8 +96,12 @@ def standardise(id_scores, ood_scores):
 
 
 
-def cells(tag, lam):
-    """Every variant of one backbone on the three OOD splits."""
+def cells(tag, lam, keep=False):
+    """Every variant of one backbone on the three OOD splits.
+
+    With ``keep`` the two composites of the hybrid comparison are carried along
+    as arrays, which the bootstrap needs and the artifact must not contain.
+    """
     path = os.path.join(REPO_ROOT, "data", "paper2_scores_%s.npz" % tag)
     with np.load(path) as npz:
         def raw(split, name):
@@ -123,7 +142,12 @@ def cells(tag, lam):
             scores[label] = {"auroc": oracle(
                 np.column_stack([z_id[name] for name in used]),
                 np.column_stack([z[name] for name in used])), "fpr95": None}
-        out.append({"tag": tag, "split": split, "scores": scores})
+        entry = {"tag": tag, "split": split, "scores": scores}
+        if keep:
+            entry["arrays"] = {"hybrid_id": fused_id + knn_id,
+                               "hybrid_ood": fused_ood + knn_ood,
+                               "knn_id": knn_id, "knn_ood": knn_ood}
+        out.append(entry)
     return out
 
 
@@ -160,8 +184,64 @@ def summary(rows, lam=0.1):
     return {"lam": lam, "cells": len(rows), "variants": out}
 
 
+def bootstrap_pair(arrays, draws=BOOT_DRAWS, seed=BOOT_SEED):
+    """Paired object bootstrap of the hybrid minus kNN, in the §5.4 protocol.
+
+    The ID pool and the OOD pool are resampled with replacement separately and
+    the same indices score both detectors, so the interval belongs to the
+    difference rather than to the overlap of two marginal intervals.
+    """
+    rng = np.random.default_rng(seed)
+    hybrid_id, hybrid_ood = arrays["hybrid_id"], arrays["hybrid_ood"]
+    knn_id, knn_ood = arrays["knn_id"], arrays["knn_ood"]
+    d_auroc, d_fpr95 = [], []
+    for _ in range(draws):
+        take_id = rng.integers(0, len(hybrid_id), len(hybrid_id))
+        take_ood = rng.integers(0, len(hybrid_ood), len(hybrid_ood))
+        d_auroc.append(auroc(hybrid_id[take_id], hybrid_ood[take_ood]) -
+                       auroc(knn_id[take_id], knn_ood[take_ood]))
+        d_fpr95.append(fpr95(knn_id[take_id], knn_ood[take_ood]) -
+                       fpr95(hybrid_id[take_id], hybrid_ood[take_ood]))
+    return {"d_auroc": d_auroc, "d_fpr95": d_fpr95}
+
+
+def hybrid_block(rows, draws=BOOT_DRAWS, seed=BOOT_SEED):
+    """The equal-weight fusion + kNN composite against kNN, cell by cell."""
+    out = []
+    for row in rows:
+        scores = row["scores"]
+        entry = {"tag": row["tag"], "split": row["split"],
+                 "auroc": scores["fusion+KNN"]["auroc"],
+                 "auroc_knn": scores["KNN"]["auroc"],
+                 "d_auroc": (scores["fusion+KNN"]["auroc"] -
+                             scores["KNN"]["auroc"]),
+                 "fpr95": scores["fusion+KNN"]["fpr95"],
+                 "fpr95_knn": scores["KNN"]["fpr95"],
+                 "d_fpr95": (scores["KNN"]["fpr95"] -
+                             scores["fusion+KNN"]["fpr95"])}
+        boot = bootstrap_pair(row["arrays"], draws, seed)
+        for key in ("d_auroc", "d_fpr95"):
+            low, high = np.percentile(boot[key], [2.5, 97.5])
+            entry[key + "_lo"] = float(low)
+            entry[key + "_hi"] = float(high)
+        out.append(entry)
+    summary_out = {
+        "auroc_mean": float(np.mean([row["auroc"] for row in out])),
+        "auroc_knn_mean": float(np.mean([row["auroc_knn"] for row in out])),
+        "d_auroc_mean": float(np.mean([row["d_auroc"] for row in out])),
+        "auroc_positive": int(sum(row["d_auroc_lo"] > 0 for row in out)),
+        "auroc_negative": int(sum(row["d_auroc_hi"] < 0 for row in out)),
+        "fpr95_mean": float(np.mean([row["fpr95"] for row in out])),
+        "fpr95_knn_mean": float(np.mean([row["fpr95_knn"] for row in out])),
+        "d_fpr95_mean": float(np.mean([row["d_fpr95"] for row in out])),
+        "fpr95_positive": int(sum(row["d_fpr95_lo"] > 0 for row in out)),
+        "fpr95_negative": int(sum(row["d_fpr95_hi"] < 0 for row in out))}
+    return {"predictor": "fusion+KNN", "reference": "KNN", "draws": draws,
+            "seed": seed, "cells": out, "summary": summary_out}
+
+
 def check(payload):
-    """The sweep must re-derive the committed headroom artifact at w = 0 and 1."""
+    """The sweep must re-derive headroom at w = 0 and 1, and the hybrid bootstrap."""
     problems = []
     with open(HEADROOM, encoding="utf-8") as handle:
         headroom = json.load(handle)
@@ -191,14 +271,49 @@ def check(payload):
     if len(payload["cells"]) != len(headroom["cells"]):
         problems.append("%d cells against %d in headroom"
                         % (len(payload["cells"]), len(headroom["cells"])))
+    problems += check_hybrid(payload)
     for problem in problems[:10]:
         print("  " + problem)
     if problems:
         print("%d problem(s)" % len(problems))
         return 1
     print("check passed: %d cells reproduce headroom_results.json at w = 0 "
-          "and w = 1 (tolerance %.0e)" % (len(payload["cells"]), TOL))
+          "and w = 1 (tolerance %.0e); the hybrid bootstrap re-derives on %d "
+          "cells" % (len(payload["cells"]), TOL, len(payload["hybrid"]["cells"])))
     return 0
+
+
+def check_hybrid(payload):
+    """Recompute the hybrid bootstrap and test the claims §5.11 makes."""
+    stored = payload.get("hybrid")
+    if stored is None:
+        return ["artifact has no hybrid block"]
+    problems = []
+    rows = []
+    for tag in TAGS:
+        rows += cells(tag, payload["lam"], keep=True)
+    fresh = hybrid_block(rows, stored["draws"], stored["seed"])
+    if len(fresh["cells"]) != len(stored["cells"]):
+        return ["%d hybrid cells against %d in the artifact"
+                % (len(fresh["cells"]), len(stored["cells"]))]
+    keys = ("d_auroc", "d_auroc_lo", "d_auroc_hi",
+            "d_fpr95", "d_fpr95_lo", "d_fpr95_hi")
+    for ours, theirs in zip(fresh["cells"], stored["cells"]):
+        if (ours["tag"], ours["split"]) != (theirs["tag"], theirs["split"]):
+            problems.append("hybrid cell order changed at %s / %s"
+                            % (theirs["tag"], theirs["split"]))
+            continue
+        for key in keys:
+            if abs(ours[key] - theirs[key]) > 2e-3:
+                problems.append("%s / %s: %s %.4f, artifact %.4f"
+                                % (ours["tag"], ours["split"], key, ours[key],
+                                   theirs[key]))
+    for key, (low, high) in HYBRID_CLAIMS.items():
+        value = fresh["summary"][key]
+        if not low - 1e-9 <= value <= high + 1e-9:
+            problems.append("hybrid %s = %.4g outside [%.4g, %.4g]"
+                            % (key, value, low, high))
+    return problems
 
 
 
@@ -215,8 +330,11 @@ def main(argv=None):
             return check(json.load(handle))
     rows = []
     for tag in TAGS:
-        rows += cells(tag, args.lam)
+        rows += cells(tag, args.lam, keep=True)
     stats = summary(rows, args.lam)
+    hybrid = hybrid_block(rows)
+    for row in rows:
+        row.pop("arrays", None)
     variants = stats["variants"]
     order = ["D", "H", "u", "KNN", "D+H"] + \
             ["D+H+%.2fu" % weight for weight in WEIGHTS] + \
@@ -257,8 +375,34 @@ def main(argv=None):
     best = min(tails)
     print("best tail over the sweep: %.4f at w = %.2f"
           % (best, WEIGHTS[int(np.argmin(tails))]))
+    print("\n### Equal-weight fusion + kNN against kNN, %d bootstrap draws\n"
+          % hybrid["draws"])
+    print("| cell | AUROC hybrid | AUROC KNN | dAUROC [95 % CI] "
+          "| FPR@95 hybrid | FPR@95 KNN | dFPR@95 [95 % CI] |")
+    print("|---|---|---|---|---|---|---|")
+    for cell in hybrid["cells"]:
+        print("| `%s` / %s | %.4f | %.4f | %+.4f [%+.4f; %+.4f] "
+              "| %.4f | %.4f | %+.4f [%+.4f; %+.4f] |"
+              % (cell["tag"], cell["split"],
+                 cell["auroc"], cell["auroc_knn"], cell["d_auroc"],
+                 cell["d_auroc_lo"], cell["d_auroc_hi"],
+                 cell["fpr95"], cell["fpr95_knn"], cell["d_fpr95"],
+                 cell["d_fpr95_lo"], cell["d_fpr95_hi"]))
+    summary_hybrid = hybrid["summary"]
+    count = len(hybrid["cells"])
+    print("\nhybrid mean AUROC %.4f vs %.4f (%+.4f), interval above zero in "
+          "%d/%d cells and below zero in %d/%d"
+          % (summary_hybrid["auroc_mean"], summary_hybrid["auroc_knn_mean"],
+             summary_hybrid["d_auroc_mean"], summary_hybrid["auroc_positive"],
+             count, summary_hybrid["auroc_negative"], count))
+    print("hybrid mean FPR@95 %.4f vs %.4f (gain %+.4f), interval above zero "
+          "in %d/%d cells and below zero in %d/%d"
+          % (summary_hybrid["fpr95_mean"], summary_hybrid["fpr95_knn_mean"],
+             summary_hybrid["d_fpr95_mean"], summary_hybrid["fpr95_positive"],
+             count, summary_hybrid["fpr95_negative"], count))
     payload = {"lam": args.lam, "weights": list(WEIGHTS),
-               "tags": list(TAGS), "cells": rows, "summary": variants}
+               "tags": list(TAGS), "cells": rows, "summary": variants,
+               "hybrid": hybrid}
     with open(args.out, "w", encoding="utf-8") as handle:
         json.dump(payload, handle, indent=2, ensure_ascii=False)
     print("wrote %s" % os.path.relpath(args.out, REPO_ROOT))

@@ -310,11 +310,13 @@ ResNet-18: SVHN +0.0271 [+0.0193; +0.0343], Textures +0.0164 [+0.0122;
 +0.0210]), loses to kNN in 6 (7 of 12 overall), and the KDE claim of the PDF
 (0.903 on SVHN) turns into −0.087 under the protocol the PDF itself states.
 
-### Section 5.9–5.10: the mechanism behind `mean p*` and its price
+### Section 5.9–5.11: the mechanism behind `mean p*`, its price, and the hybrid with kNN
 
 The diagnostic of the paper is tested as a mechanism, the cost of choosing
-fusion weights without OOD labels is measured, and the weight of `u` is swept to
-explain the FPR@95 deficit (all of it post hoc, hypothesis H8, as the text says):
+fusion weights without OOD labels is measured, the weight of `u` is swept to
+explain the FPR@95 deficit, and the equal-weight mean of the fusion and kNN is
+measured against kNN with a paired bootstrap (all of it post hoc, hypothesis H8,
+as the text says):
 
 ```bash
 python experiments/run_lambda_sweep.py                   # λ = 0.01…1.0, 4 backbones, ~70 min
@@ -322,8 +324,8 @@ python experiments/report_lambda_law.py --check           # ρ, monotonicity, LO
 python experiments/report_headroom.py                     # oracle fusion, AUROC(u) certificate, FPR@95
 python experiments/run_stability.py                       # table 14: p*, S*, AUROC(u) under noise, ~25 min
 python experiments/run_stability.py --check               # fails if the detector or the corpus mean moves
-python experiments/run_fusion_probe.py                    # table 15: D + H + w·u, w = 0…1, seconds
-python experiments/run_fusion_probe.py --check            # re-derives headroom at w = 0 and w = 1
+python experiments/run_fusion_probe.py                    # tables 15-16: D + H + w·u and the hybrid, ~25 s
+python experiments/run_fusion_probe.py --check            # headroom at w = 0, w = 1 and the hybrid bootstrap
 python experiments/plot_lambda_collapse.py --check        # Figure 4
 ```
 
@@ -343,7 +345,10 @@ trajectory that stops being monotone while its span exceeds 0.002 AUROC, a
 leave-one-backbone-out prediction below r = 0.8, a stability artifact where
 `mean p*` on the ID pool drifts by more than 10 % or AUROC(`u`) by more than
 0.01 at σ ≤ 10 %, or a weight sweep that no longer reproduces
-`headroom_results.json` at `w = 0` and `w = 1`.
+`headroom_results.json` at `w = 0` and `w = 1`, or a hybrid block whose mean gain
+(+0.0119 AUROC, +0.0190 FPR@95), count of cells with an interval clear of zero
+(9 above on AUROC and 3 on the tail, 2 below on each) or per-cell deltas no longer
+re-derive from the scores.
 
 ### Manuscript, figures and the .docx
 
