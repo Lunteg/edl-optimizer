@@ -307,8 +307,70 @@ per-sample scores, which `run_tuf.py --save-scores` dumps (`data/paper2_scores_<
 
 Measured headline: the fusion beats every single score in 2 of 12 cells (both
 ResNet-18: SVHN +0.0271 [+0.0193; +0.0343], Textures +0.0164 [+0.0122;
-+0.0210]), loses to kNN in 6, and the KDE claim of the PDF (0.903 on SVHN) turns
-into −0.087 under the protocol the PDF itself states.
++0.0210]), loses to kNN in 6 (7 of 12 overall), and the KDE claim of the PDF
+(0.903 on SVHN) turns into −0.087 under the protocol the PDF itself states.
+
+### Section 5.9–5.10: the mechanism behind `mean p*` and its price
+
+The diagnostic of the paper is tested as a mechanism, the cost of choosing
+fusion weights without OOD labels is measured, and the weight of `u` is swept to
+explain the FPR@95 deficit (all of it post hoc, hypothesis H8, as the text says):
+
+```bash
+python experiments/run_lambda_sweep.py                   # λ = 0.01…1.0, 4 backbones, ~70 min
+python experiments/report_lambda_law.py --check           # ρ, monotonicity, LOO, matched p*
+python experiments/report_headroom.py                     # oracle fusion, AUROC(u) certificate, FPR@95
+python experiments/run_stability.py                       # table 14: p*, S*, AUROC(u) under noise, ~25 min
+python experiments/run_stability.py --check               # fails if the detector or the corpus mean moves
+python experiments/run_fusion_probe.py                    # table 15: D + H + w·u, w = 0…1, seconds
+python experiments/run_fusion_probe.py --check            # re-derives headroom at w = 0 and w = 1
+python experiments/plot_lambda_collapse.py --check        # Figure 4
+```
+
+The stability matrix is the second most expensive step, and its cost grows with
+the size of the active set, so it can be split by backbone and merged
+(`run_stability.py --tags <tag> --out /tmp/stab_<tag>.json`, four processes, then
+`run_stability.py --merge /tmp/stab_*.json`); the merged artifact is what the
+single sequential run would have written, and `docs/article2_v2_verification.md`
+records the wall times of the run that produced the committed file.
+
+Artifacts: `experiments/lambda_sweep_results.json`, `law_results.json`,
+`headroom_results.json`, `stability_results.json`, `fusion_probe_results.json`
+and `docs/figures/article2_fig4_lambda.png`.  The sweep caches `S*` and `p*` per
+backbone in `data/lambda_sweep_<tag>.npz`, so reruns are instant.  `--check`
+fails when the manuscript's wording outlives the data: pooled ρ below 0.9, a
+trajectory that stops being monotone while its span exceeds 0.002 AUROC, a
+leave-one-backbone-out prediction below r = 0.8, a stability artifact where
+`mean p*` on the ID pool drifts by more than 10 % or AUROC(`u`) by more than
+0.01 at σ ≤ 10 %, or a weight sweep that no longer reproduces
+`headroom_results.json` at `w = 0` and `w = 1`.
+
+### Manuscript, figures and the .docx
+
+`docs/article2_v2_ru.md` and `docs/article2_v2_en.md` (the English metadata
+block: title, affiliations, abstract, keywords, references, author bios) are the
+single source of the typeset manuscript.  Four commands rebuild the artefacts:
+
+```bash
+python experiments/extract_article2_figures.py            # Figures 1-2
+python experiments/plot_signal_distributions.py --check   # Figure 3
+python experiments/plot_lambda_collapse.py --check        # Figure 4
+python experiments/build_article2_docx.py --audit         # docs/article2_v2_ru.docx
+```
+
+`plot_signal_distributions.py` draws the 3x3 panel of `D`, `H` and `u` on the ID
+and OOD pools and prints in every panel the AUROC of tables 3a--3c, computed by
+the paper's own protocol (mean over five 1 000/1 000 draws, seeds 42--46);
+`--check` compares the result with `experiments/pilot5_textures_<tag>.json`.
+
+`build_article2_docx.py` uses the submission file as the package template
+(styles, numbering, settings, fonts and page geometry are transplanted
+untouched), moves the OMML objects of the old equations (1)--(5) and (8) into
+the new text as (1)--(6), embeds the four figures and writes a deterministic
+zip: a rebuild from unchanged inputs is byte-identical.  `--audit` re-reads the
+result and fails if a table cell of the markdown is missing, any of the removed
+meta-commentary survived, or the number of equations, figures or references
+changed; `tests/test_article2_docx.py` runs the same checks.
 
 ## Reproducing the Paper's Tables
 

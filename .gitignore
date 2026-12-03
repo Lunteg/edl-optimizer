@@ -8,6 +8,11 @@ __pycache__/
 # Datasets, cached logits and geometry (re-created by the experiments)
 data/
 
+# Submission copies, screenshots and previous drafts of the manuscript
+docs/*.pdf
+docs/*.jpg
+docs/new_paper_*.docx
+
 # Model checkpoint is tracked explicitly; ignore partial downloads
 *.tar.gz
 *.mat
