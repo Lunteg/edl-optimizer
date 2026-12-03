@@ -14,7 +14,7 @@ compare a fresh clone against this record.
 | `python experiments/report_lambda_law.py --check` | `check passed` |
 | `python experiments/run_fusion_probe.py --check` | `check passed: 12 cells reproduce headroom_results.json at w = 0 and w = 1` |
 | `python experiments/run_stability.py --check` | `check passed: 8 configurations`; `flip <= 0.115`, `drift of mean p* <= 0.006`, `rel change of S*: ID <= 0.0037, SVHN <= 0.0085`, `AUROC(u) moves by <= 0.0078` |
-| `python experiments/build_article2_docx.py --audit` | `640348 bytes: 21 tables, 4 figures, 6 equations, 18 + 18 references`, `audit passed` |
+| `python experiments/build_article2_docx.py --audit` | `640590 bytes: 21 tables, 4 figures, 6 equations, 18 + 18 references`, `audit passed` |
 
 ## Artifacts of the two new blocks
 
@@ -22,7 +22,7 @@ compare a fresh clone against this record.
 |---|---|---|
 | `experiments/stability_results.json` | 37 015 | `1294ad5759731308` |
 | `experiments/fusion_probe_results.json` | 26 105 | `60aaa3148412d415` |
-| `docs/article2_v2_ru.docx` | 640 348 | `abab9a0a68b8b23b` |
+| `docs/article2_v2_ru.docx` | 640 590 | `7d2d1c573be5a805` |
 
 ## How the stability matrix was produced
 
