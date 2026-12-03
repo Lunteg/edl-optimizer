@@ -189,7 +189,6 @@ def run_backbone(tag, lams, args):
             for lam in lams]
 
 
-
 def ceiling(payload, key, regimes=("plateau", "identified"), pools=POOLS,
             limit=0.1):
     """Largest ``key`` over the selected regimes and pools."""
